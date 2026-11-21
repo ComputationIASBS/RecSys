@@ -263,8 +263,6 @@ def main():
                 )
             f.write('\n')
 
-        # cold vs warm contrast for the feature-based branches (2 and 4),
-        # which are the ones we'd expect to matter more for cold-start users
         f.write('-' * 60 + '\n')
         f.write('Cold-start contrast (bottom vs top activity quartile)\n')
         f.write('-' * 60 + '\n')
