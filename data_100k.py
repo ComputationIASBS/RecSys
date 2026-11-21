@@ -1,21 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-ML-100k data loading + featurization.
 
-This is your existing data.py with two small cleanups applied:
-  1. Removed the stray module-level call
-         users_dataset = load_users_dataset(MOVIE_LENS_100k_DATASET_PATH)
-     that ran on import (dead code — the result was never used, and it
-     meant importing this module would crash if MOVIE_LENS_100k_DATASET_PATH
-     wasn't set yet, e.g. during a fresh checkout).
-  2. Dropped unused imports (OneHotEncoder, DataLoader/Dataset — nothing
-     in this file defines a Dataset subclass).
-
-Behavior of load_dataset / load_stats / load_movies_features /
-vectorize_movie_dataset / load_users_dataset / vectorize_users_dataset
-is otherwise unchanged from your working version.
-"""
 import os
 import pandas as pd
 import numpy as np
@@ -27,15 +12,7 @@ from settings import MOVIE_LENS_100k_DATASET_PATH
 
 
 def load_dataset(dataset_path, split=1, val_size=0.1):
-    """
-    Loads ML-100k u{split}.base / u{split}.test, builds dense rating
-    matrices (train/val/test), and returns vectorized user/movie side
-    features alongside them.
-
-    split : int, 1-5 — selects which of the five official u1..u5
-            train/test splits to use (u1.base/u1.test, etc.)
-    val_size : fraction of u{split}.base held out as validation
-    """
+ 
     stats = load_stats(dataset_path)
 
     users_df = load_users_dataset(dataset_path)
@@ -85,8 +62,6 @@ def load_stats(dataset_path):
 
 
 def load_movies_features(dataset_path):
-    """Reads u.item into a DataFrame indexed by movie_id, with release
-    year coerced to an int and missing dates filled with the mode."""
     movies_dataset = pd.read_table(
         os.path.join(dataset_path, 'u.item'), header=None, sep='|', encoding='latin-1', names=[
             'movie_id', 'movie title', 'release date', 'video release date',
@@ -125,7 +100,6 @@ def vectorize_movie_dataset(movies_dataset):
 
 
 def load_users_dataset(dataset_path):
-    """Reads u.user into a DataFrame indexed by user_id."""
     users_dataset = pd.read_table(
         os.path.join(dataset_path, 'u.user'), header=None, sep='|', names=[
             'user_id', 'age', 'gender', 'occupation', 'zip_code'
@@ -135,9 +109,7 @@ def load_users_dataset(dataset_path):
 
 
 def vectorize_users_dataset(users_dataset, dataset_path):
-    """One-hot age buckets + binary gender + one-hot occupation
-    (occupation vocab read from u.occupation, same order as ML-100k
-    ships it in)."""
+   
     age_categories = [0, 12, 18, 30, 50, 90]
     age_categorical = pd.cut(
         users_dataset['age'], bins=age_categories,
