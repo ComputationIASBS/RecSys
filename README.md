@@ -4,7 +4,7 @@ Code for the paper by Sina Heydari, Amirreza Abbasi, and Mohsen Hooshmand.
 
 Two-stage rating prediction on MovieLens 100K (u1 split) and 1M:
 
-1. **CAAE** (Collaborative Attention Autoencoder with dropout) learns user and movie embeddings.
+1. **CAAE** (Collaborative Attention Autoencoder) learns user and movie embeddings.
 2. A predictor builds four interaction branches from the embeddings and side features and aggregates them with either:
    - **AFIN**: independent softmax gate over branches
    - **AFINca**: self-attention across branches before pooling
