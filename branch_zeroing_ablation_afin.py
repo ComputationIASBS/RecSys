@@ -104,13 +104,6 @@ def forward_with_branch_zeroed(model, u_emb, m_emb, u_feat, m_feat, zero_branch_
     return rating, weights
 
 
-# ---------------------------------------------------------------------------
-# Fine-tuned variant needs on-the-fly embeddings (encoder attached), not a
-# static tensor -- mirrors embed() in rating_predictor_afin_finetune_ae.py.
-# We only need it here if RUN_CONFIGS['afin_finetuned']['emb_source'] is
-# 'afin_finetuned_best' (encoder state dicts, not precomputed tensors).
-# ---------------------------------------------------------------------------
-
 def maybe_load_encoders_and_embed(cfg, train_rating_matrix, val_rating_matrix, device):
     """
     Returns (users_embeddings, movies_embeddings) as static tensors either
