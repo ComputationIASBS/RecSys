@@ -41,7 +41,7 @@ Branch-zeroing ablations test whether branch weights reflect causal importance. 
 ```bash
 python -m venv venv
 source venv/bin/activate
-pip install torch xgboost scikit-learn numpy pandas matplotlib
+pip install torch scikit-learn numpy pandas matplotlib
 ```
 
 ## Data
@@ -50,7 +50,7 @@ Download [MovieLens 100K and 1M](https://grouplens.org/datasets/movielens/) and 
 
 ## Usage
 
-Run in this order (replace `1m` with `100k` for ML-100K):
+Run in this order (The `100k` and `1m` postfixes are for ML-100K and ML-1M datasets, respectively):
 
 ```bash
 # 1. Train user and movie CAAEs
@@ -102,4 +102,4 @@ See the paper for the full tables, multi-seed statistics, and ablations.
 
 ## License
 
-Add a license (e.g. MIT) before making the repo public.
+
