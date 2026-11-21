@@ -54,18 +54,6 @@ BRANCH_NAMES = [
     'Branch 4-Cross (m_e ⊙ u_f)',
 ]
 
-# ---------------------------------------------------------------------------
-# Config -- one entry per variant to analyse.
-#
-# 'frozen'     : the original AFIN, trained on top of frozen CAAE
-#                embeddings (users_embeddings/movies_embeddings loaded once
-#                from disk, never updated).
-# 'finetuned'  : AFIN with the CAAE encoder fine-tuned jointly. Because the
-#                encoder itself changes, this variant must NOT reuse the
-#                frozen embedding files -- it loads the fine-tuned encoder
-#                state dicts and recomputes embeddings via forward pass.
-# ---------------------------------------------------------------------------
-
 RUN_CONFIGS = {
     'afin_frozen': dict(
         label='AFIN (frozen)',
@@ -84,7 +72,7 @@ RUN_CONFIGS = {
         movies_emb_file='1mdo5best/afin_finetune_ae/movies_encoder_finetuned_best.pt',
         emb_source='encoder_state_dict',   # 'tensor' or 'encoder_state_dict'
         encoder_embedding_dim=128,
-        encoder_dropout=0.5,               # DO used when training CAAE
+        encoder_dropout=0.5,               # use when training CAAE
         model_hparams=dict(interaction_dim=1536, hidden_dim=128, n_hidden=5, dropout=0.2),
         model_cls='afin_finetuned',
     ),
@@ -133,11 +121,6 @@ def load_model(cfg, users_embeddings, movies_embeddings,
             **cfg['model_hparams'],
         )
     elif cfg['model_cls'] == 'afin_finetuned':
-        # The fine-tuned checkpoint (afin_finetuned_best.pt) is just the
-        # AttentiveFactorizationInteractionNetwork's own state dict --
-        # the encoders are saved and reloaded separately (see
-        # compute_embeddings_from_encoder_ckpt below). So the same class
-        # is architecturally correct here, not a placeholder fallback.
         model = AttentiveFactorizationInteractionNetwork(
             user_emb_dim   = users_embeddings.shape[1],
             movie_emb_dim  = movies_embeddings.shape[1],
@@ -164,14 +147,7 @@ def compute_embeddings_from_encoder_ckpt(users_ckpt, movies_ckpt, embedding_dim,
     rating_predictor_afin_finetune_ae.py computes them during training.
     """
     n_users, n_movies = train_matrix.shape
-
-    # NOTE: these checkpoints are saved via
-    # `torch.save(users_encoder.state_dict(), ...)` in
-    # rating_predictor_afin_finetune_ae.py's __main__ -- i.e. the *wrapper*
-    # Encoder's state dict (keys like "net.1.weight"), NOT the Stage-1
-    # convention of `torch.save(model.encoder.state_dict(), ...)` (bare
-    # nn.Sequential, keys like "1.weight"). So load directly into the
-    # wrapper, not into `.net`.
+                                              
     users_encoder = Encoder(n_movies, embedding_dim, dropout=dropout).to(device)
     users_encoder.load_state_dict(
         torch.load(users_ckpt, weights_only=True, map_location=device)
@@ -191,12 +167,6 @@ def compute_embeddings_from_encoder_ckpt(users_ckpt, movies_ckpt, embedding_dim,
         movies_embeddings = movies_encoder(trainval.T).cpu()
 
     return users_embeddings, movies_embeddings
-
-
-# ---------------------------------------------------------------------------
-# Per-variant analysis (same logic as the original single-model script,
-# just parameterised by `cfg` / `variant_name` and writing to a subfolder)
-# ---------------------------------------------------------------------------
 
 def run_variant(variant_name, cfg, device):
     out_dir = os.path.join(OUT_DIR, variant_name)
@@ -242,8 +212,6 @@ def run_variant(variant_name, cfg, device):
             u_feat, m_feat = u_feat.to(device), m_feat.to(device)
 
             y_hat, w = model(u_emb, m_emb, u_feat, m_feat, return_weights=True)
-            # AFIN returns weights directly (B,4); AFIN-v2-style dicts would
-            # need `w['pool_weights']` -- keep this branch for safety.
             pool_w = w['pool_weights'] if isinstance(w, dict) else w
 
             all_weights.append(pool_w.cpu().numpy())
@@ -353,8 +321,6 @@ def run_variant(variant_name, cfg, device):
 
         for i, name in enumerate(BRANCH_NAMES):
             col = f'w_{i+1}'
-            # dedup by user AND movie before taking top-5, so case studies
-            # aren't just the same user or movie repeated (per known issue)
             top = (results.sort_values(col, ascending=False)
                           .drop_duplicates(subset='user_id')
                           .drop_duplicates(subset='movie_id')
