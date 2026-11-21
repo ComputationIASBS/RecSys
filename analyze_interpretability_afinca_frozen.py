@@ -46,13 +46,6 @@ BRANCH_NAMES = [
     'Branch 4-Cross (m_e \u2299 u_f)',
 ]
 
-# ---------------------------------------------------------------------------
-# Config -- point these at your trained AFINca checkpoint.
-#
-# TODO: interaction_dim / n_attn_heads / n_attn_layers below must match
-# whatever won your afinv2_grid_search_results.csv (sorted by val_rmse,
-# top row) -- these are placeholders, confirm before trusting the numbers.
-# ---------------------------------------------------------------------------
 CHECKPOINT = '1mdo5best/afinv2/afinv2_best.pt'
 
 AFIN_V2_BEST = dict(interaction_dim=256, hidden_dim=128, n_hidden=5, dropout=0.2)
@@ -145,8 +138,6 @@ def main():
     print('\nFraction of samples where collaborative dominates, by activity quartile:')
     print(dom_by_q.to_string())
 
-    # NOTE: rank(method='first') before qcut avoids silently collapsed bins
-    # when activity counts are heavily tied (known issue, see analyze_ft).
     results['movie_activity_q'] = pd.qcut(results['movie_activity'].rank(method='first'), 4,
                                            labels=['Q1 (coldest)', 'Q2', 'Q3', 'Q4 (warmest)'],
                                            duplicates='drop')
