@@ -57,24 +57,6 @@ BRANCH_NAMES = [
     'Branch 4-Cross (m_e \u2299 u_f)',
 ]
 
-# ---------------------------------------------------------------------------
-# Config -- one entry per variant to analyse.
-#
-# 'frozen'     : AFINca trained on top of frozen CAAE embeddings
-#                (users_embeddings/movies_embeddings loaded once from disk,
-#                never updated).
-# 'finetuned'  : AFINca with the CAAE encoder fine-tuned jointly. Because
-#                the encoder itself changes, this variant must NOT reuse
-#                the frozen embedding files -- it loads the fine-tuned
-#                encoder state dicts and recomputes embeddings via forward
-#                pass.
-#
-# TODO: interaction_dim / n_attn_heads / n_attn_layers / afin_lr below must
-# match whatever won your afinv2_grid_search_results.csv (frozen) and the
-# corresponding fine-tune run -- these are placeholders, confirm before
-# trusting the numbers.
-# ---------------------------------------------------------------------------
-
 RUN_CONFIGS = {
     'afinv2_frozen': dict(
         label='AFINca (frozen)',
@@ -92,7 +74,7 @@ RUN_CONFIGS = {
         movies_emb_file='1mdo5best/afinv2_finetune_ae/movies_encoder_finetuned_best.pt',
         emb_source='encoder_state_dict',   # 'tensor' or 'encoder_state_dict'
         encoder_embedding_dim=128,
-        encoder_dropout=0.5,               # DO used when training CAAE
+        encoder_dropout=0.5,               # use when training CAAE
         model_hparams=dict(interaction_dim=256, hidden_dim=128, n_hidden=5, dropout=0.2,
                             n_attn_heads=8, n_attn_layers=1, use_context_token=True),
     ),
@@ -132,9 +114,7 @@ class InteractionDataset(Dataset):
 
 def load_model(cfg, users_embeddings, movies_embeddings,
                users_features, movies_features, device):
-    # Same AFIN_V2 class covers both variants -- the fine-tuned checkpoint
-    # is just AFIN_V2's own state dict; the encoders are saved and reloaded
-    # separately (see compute_embeddings_from_encoder_ckpt below).
+
     model = AFIN_V2(
         user_emb_dim   = users_embeddings.shape[1],
         movie_emb_dim  = movies_embeddings.shape[1],
@@ -159,13 +139,6 @@ def compute_embeddings_from_encoder_ckpt(users_ckpt, movies_ckpt, embedding_dim,
     """
     n_users, n_movies = train_matrix.shape
 
-    # NOTE: these checkpoints are saved via
-    # `torch.save(users_encoder.state_dict(), ...)` in
-    # rating_predictor_afinv2_finetune_ae.py's __main__ -- i.e. the
-    # *wrapper* Encoder's state dict (keys like "net.1.weight"), NOT the
-    # Stage-1 convention of `torch.save(model.encoder.state_dict(), ...)`
-    # (bare nn.Sequential, keys like "1.weight"). So load directly into the
-    # wrapper, not into `.net`.
     users_encoder = Encoder(n_movies, embedding_dim, dropout=dropout).to(device)
     users_encoder.load_state_dict(
         torch.load(users_ckpt, weights_only=True, map_location=device)
@@ -235,8 +208,6 @@ def run_variant(variant_name, cfg, device):
             u_feat, m_feat = u_feat.to(device), m_feat.to(device)
 
             y_hat, w = model(u_emb, m_emb, u_feat, m_feat, return_weights=True)
-            # AFINca always returns a dict; keep the isinstance guard for
-            # safety / symmetry with the AFIN-side script.
             pool_w = w['pool_weights'] if isinstance(w, dict) else w
 
             all_weights.append(pool_w.cpu().numpy())
@@ -346,8 +317,6 @@ def run_variant(variant_name, cfg, device):
 
         for i, name in enumerate(BRANCH_NAMES):
             col = f'w_{i+1}'
-            # dedup by user AND movie before taking top-5, so case studies
-            # aren't just the same user or movie repeated (per known issue)
             top = (results.sort_values(col, ascending=False)
                           .drop_duplicates(subset='user_id')
                           .drop_duplicates(subset='movie_id')
