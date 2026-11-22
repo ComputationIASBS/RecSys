@@ -1,24 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Matched-capacity comparison: AFIN vs AFINca.
-
-The grid search results for AFIN-ca landed in a suspiciously tight RMSE
-band (0.850-0.852) regardless of heads/layers/interaction_dim. Before
-concluding anything about cross-attention, we need to know two things:
-
-  1. Does plain AFIN land in the *same* band at the *same* capacity
-     (interaction_dim, hidden_dim, n_hidden)? If yes, the tight band is
-     just this dataset's noise floor at this capacity, not evidence that
-     cross-attention is a no-op.
-  2. Is the attention inside AFIN-ca actually doing selective routing
-     between branches, or has it collapsed to near-identity / near-uniform
-     (in which case it IS effectively a no-op, and the matched RMSE
-     would be expected)?
-
-This script trains both models once each at a fixed, matched capacity,
-prints RMSEs side by side, and runs attention_diagnostics on the ca model.
-"""
 
 import sys
 import torch
