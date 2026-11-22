@@ -44,7 +44,7 @@ import numpy as np
 
 
 # ---------------------------------------------------------------------------
-# Dataset  (unchanged from FIN / AFIN)
+# Dataset 
 # ---------------------------------------------------------------------------
 
 class InteractionDataset(Dataset):
@@ -620,7 +620,6 @@ if __name__ == '__main__':
     best_model     = None
     all_results    = []
 
-    # filter out invalid (interaction_dim, n_attn_heads) combos up front
     param_list = [
         p for p in ParameterGrid(param_grid)
         if p['interaction_dim'] % p['n_attn_heads'] == 0
