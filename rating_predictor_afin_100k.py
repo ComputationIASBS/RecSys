@@ -1,13 +1,6 @@
 """
 ML-100k (u1 split) entry point for AFIN.
 
-Reuses everything from rating_predictor_afin.py (model class, train(),
-Tee) unmodified via import — only the data source and grid-search entry
-point differ, so architecture/training-loop code stays single-sourced.
-
-Run this from the same directory as rating_predictor_afin.py (i.e. drop
-it into your project root, e.g. /home/sina/Desktop/RecsysPaper/).
-
 Before running: make sure you've generated 100k embeddings first with
 train_attention_autoencoder_100k.py, and that the paths below point at
 the resulting output_dir.
