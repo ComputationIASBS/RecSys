@@ -1,18 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-ML-100k (u1 split) entry point for AFIN-v2 (frozen embeddings).
-
-Reuses train()/AFIN_V2/Tee unmodified from rating_predictor_afinv2.py via
-import -- only the data source, embedding paths, and entry point differ.
-
-PREREQUISITE: this script loads frozen embedding tensors, not encoder state
-dicts, so it depends on train_attention_autoencoder_100k.py having already
-been run for ED=128 and having saved:
-    users_embeddings_attention_autoencoder_128.pt
-    movies_embeddings_attention_autoencoder_128.pt
-into AE_OUT_DIR below.
-"""
 
 import sys
 import os
@@ -46,9 +31,7 @@ model, history, test_rmse = train(
     train_df, val_df, test_df,
     users_embeddings, movies_embeddings,
     users_features, movies_features,
-    interaction_dim    = 256,   # 100k is much smaller than 1M -- start
-                                  # narrower than the 1M grid's winning value
-                                  # and widen only if val RMSE underfits
+    interaction_dim    = 256,   
     n_attn_heads       = 8,
     n_attn_layers       = 1,
     hidden_dim          = 128,
@@ -58,7 +41,7 @@ model, history, test_rmse = train(
     lr                  = 3e-4,
     weight_decay        = 1e-1,
     epochs              = 200,
-    batch_size          = 4096,   # 100k has far fewer rows than 1M
+    batch_size          = 4096,   
     patience            = 20,
 )
 
