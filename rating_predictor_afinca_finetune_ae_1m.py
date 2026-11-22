@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-AFIN-v2 + fine-tuned autoencoder embeddings (Option 3: pretrain, then unfreeze).
+AFINca + fine-tuned autoencoder embeddings
 
-Same idea as rating_predictor_afin_finetune_ae.py, applied to AFIN-v2 (the
+Same idea as rating_predictor_afin_finetune_ae.py, applied to AFINca (the
 cross-branch self-attention variant) instead of AFIN. Useful comparison: AFIN
-fine-tuned improved meaningfully over frozen AFIN (0.8505 vs 0.8571) -- this
-checks whether AFIN-v2's extra branch-to-branch attention capacity actually
+fine-tuned improved meaningfully over frozen AFIN. This
+checks whether AFIN-ca's extra branch-to-branch attention capacity actually
 makes better use of fine-tuned embeddings, or whether it remains a wash the
-way it was with frozen embeddings (0.8637 vs AFIN's 0.8571).
+way it was with frozen embeddings.
 
 WHY THIS SCRIPT EXISTS
 -----------------------
@@ -17,7 +17,7 @@ The existing pipeline is two-stage and fully decoupled:
       trains the AttentionAutoEncoder to minimise *reconstruction* RMSE on the
       rating matrix, then saves only the extracted embedding tensors.
   Stage 2 (rating_predictor_afin.py, etc.)
-      loads those embeddings as frozen inputs -- no gradient from the rating-
+      loads those embeddings as frozen inputs, with no gradient from the rating-
       prediction loss ever reaches the encoder.
 
 This script keeps Stage 1 as pretraining, but instead of freezing the
@@ -26,38 +26,6 @@ AFIN's rating loss fine-tune it (with a lower learning rate than AFIN's own
 parameters, since the encoder starts from a good pretrained point and rating-
 loss gradients are noisier / sparser per sample than the full matrix
 reconstruction signal used in Stage 1).
-
-This gives you a directly-comparable new row for your ablation table:
-"AFIN, frozen embeddings" (existing 0.8571 result) vs.
-"AFIN, fine-tuned embeddings" (this script).
-
-PREREQUISITE -- ONE-TIME CHANGE TO STAGE 1 SCRIPTS
-----------------------------------------------------
-Your current AE training scripts only save the *extracted embeddings*, not
-the encoder's weights, so there is nothing to resume fine-tuning from yet.
-Add these two lines to each script, right after the existing
-`torch.save(..._embeddings, ...)` call, then rerun them once:
-
-  train_user_attention_autoencoder.py:
-      torch.save(model.encoder.state_dict(),
-                 f'1mdo5best/attae/users_encoder_state_{ED}.pt')
-
-  train_movie_attention_autoencoder.py:
-      torch.save(model.encoder.state_dict(),
-                 f'1mdo5best/attae/movies_encoder_state_{ED}.pt')
-
-Until those checkpoints exist, this script will raise a clear FileNotFoundError
-telling you which one is missing.
-
-NOTE ON WHAT "ENCODER" MEANS HERE
------------------------------------
-`AttentionAutoEncoder.encoder` (see attention_auto_encoder.py) is the plain
-Dropout -> Linear -> LeakyReLU -> Linear -> LeakyReLU stack. It does NOT
-include the cross-entity attention smoothing (fc1_attention / fc2_attention /
-sim_matrix) that happens inside `forward()` -- the embeddings you've been
-using all along (and the ones this script fine-tunes) are the raw encoder
-output, consistent with how Stage 1 extracts them
-(`model.encoder(train_rating_matrix.T)` / `model.encoder(train_rating_matrix)`).
 """
 
 import sys
@@ -70,7 +38,7 @@ from sklearn.metrics import root_mean_squared_error, mean_absolute_error
 
 from rating_predictor_afinv2 import (
     AFIN_V2,
-    ResidualBlock,   # noqa: F401  (imported for reuse / clarity, used inside AFIN_V2)
+    ResidualBlock,  
     Tee,
 )
 
@@ -107,13 +75,13 @@ def load_pretrained_encoder(state_dict_path, input_dim, embedding_dim, dropout=0
     state = torch.load(state_dict_path, weights_only=True, map_location='cpu')
     # state_dict keys come from AttentionAutoEncoder.encoder, a bare
     # nn.Sequential (keys like "1.weight"), not from our Encoder wrapper
-    # (keys like "net.1.weight") -- load into the inner Sequential directly.
+    # (keys like "net.1.weight") - load into the inner Sequential directly.
     encoder.net.load_state_dict(state)
     return encoder
 
 
 # ---------------------------------------------------------------------------
-# Dataset -- yields indices, not precomputed embeddings, since embeddings are
+# Dataset - yields indices, not precomputed embeddings, since embeddings are
 # now computed on the fly (with gradient) inside the training loop.
 # ---------------------------------------------------------------------------
 
@@ -174,8 +142,6 @@ def train(
         movies_encoder_ckpt, input_dim=n_users,  embedding_dim=embedding_dim, dropout=ae_dropout
     ).to(device)
 
-    # rating matrices used as encoder *input* -- train-only during training
-    # to avoid leaking val ratings into the signal the encoder trains on.
     train_matrix_dev = train_rating_matrix.to(torch.float32).to(device)
     trainval_matrix_dev = (train_rating_matrix + val_rating_matrix).to(torch.float32).to(device)
 
@@ -218,9 +184,6 @@ def train(
     history = {'train_rmse': [], 'val_rmse': []}
 
     def embed(uid, mid, matrix):
-        # Full-matrix forward each step so gradients reach the encoder for
-        # exactly the rows touched by this batch. Cheap: the encoder is a
-        # small MLP, not the full autoencoder (no attention smoothing here).
         users_emb_full  = users_encoder(matrix)          # (n_users, ED)
         movies_emb_full = movies_encoder(matrix.T)        # (n_movies, ED)
         return users_emb_full[uid], movies_emb_full[mid]
@@ -256,8 +219,6 @@ def train(
         )
 
         # --- validate -----------------------------------------------------
-        # embeddings at val time are recomputed from train-only matrix still
-        # (val ratings must not leak into the encoder's input at selection time)
         afin.eval()
         users_encoder.eval()
         movies_encoder.eval()
@@ -295,8 +256,6 @@ def train(
                 break
 
     # --- test -------------------------------------------------------------
-    # final embeddings use train+val combined, matching Stage 1's convention
-    # for how embeddings are extracted once training is finished.
     afin.load_state_dict(best_state['afin'])
     users_encoder.load_state_dict(best_state['users_encoder'])
     movies_encoder.load_state_dict(best_state['movies_encoder'])
@@ -342,12 +301,6 @@ if __name__ == '__main__':
         MOVIE_LENS_1M_DATASET_PATH, val_size=0.15
     )
 
-    # NOTE: interaction_dim / n_attn_heads / n_attn_layers below are set to
-    # match the AFIN-v2 grid search space, but I don't have your actual
-    # winning combination on hand -- check afinv2_grid_search_results.csv
-    # (sorted by val_rmse, top row) and set these three to match exactly,
-    # so the fine-tuned run starts from the same architecture as your
-    # reported 0.8637 frozen-embedding AFIN-v2 result.
     afin, users_encoder, movies_encoder, history, test_rmse, test_mae = train(
         train_df, val_df, test_df,
         train_rating_matrix, val_rating_matrix,
@@ -355,14 +308,14 @@ if __name__ == '__main__':
         users_encoder_ckpt  = '1mdo5best/users_encoder_state_128.pt',
         movies_encoder_ckpt = '1mdo5best/movies_encoder_state_128.pt',
         embedding_dim     = 128,
-        interaction_dim   = 256,   # <-- confirm against grid search results
-        n_attn_heads      = 8,     # <-- confirm against grid search results
-        n_attn_layers     = 1,     # <-- confirm against grid search results
+        interaction_dim   = 256,   
+        n_attn_heads      = 8,     
+        n_attn_layers     = 1,     
         use_context_token = True,
         hidden_dim        = 128,
         n_hidden          = 5,
         dropout            = 0.2,
-        afin_lr         = 3e-4,    # <-- confirm against grid search results
+        afin_lr         = 3e-4,    
         encoder_lr_mult = 0.1,
         weight_decay    = 1e-1,
         epochs          = 200,
