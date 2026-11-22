@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Interpretability analysis for AFIN / AFIN-v2 branch attention weights.
+Interpretability analysis for AFIN / AFIN-ca branch attention weights.
 
 AFIN's attention gate produces a per-(user, movie) softmax weight over the
 four interaction branches:
@@ -39,7 +39,7 @@ import matplotlib.pyplot as plt
 from data_ml1m import load_dataset
 from settings import MOVIE_LENS_1M_DATASET_PATH
 from rating_predictor_afin import AttentiveFactorizationInteractionNetwork
-from rating_predictor_afinv2 import AFIN_V2, InteractionDataset
+from rating_predictor_afinca import AFINca, InteractionDataset
 from torch.utils.data import DataLoader
 
 OUT_DIR = 'interpretability_analysis'
@@ -55,12 +55,12 @@ BRANCH_NAMES = [
 # ---------------------------------------------------------------------------
 # Config -- point these at whichever trained model you want to analyse.
 # ---------------------------------------------------------------------------
-MODEL_KIND = 'afin'   # 'afin' or 'afin_v2'
+MODEL_KIND = 'afin'   # 'afin' or 'afin_ca'
 CHECKPOINT = '1mdo5best/afin/afin_best.pt'
 
 AFIN_BEST = dict(interaction_dim=1536, hidden_dim=128, n_hidden=5, dropout=0.2)
-# AFIN_V2_BEST = dict(interaction_dim=128, hidden_dim=128, n_hidden=5, dropout=0.2)
-# V2_EXTRA = dict(n_attn_heads=8, n_attn_layers=1, use_context_token=True)
+# AFIN_ca_BEST = dict(interaction_dim=128, hidden_dim=128, n_hidden=5, dropout=0.2)
+# ca_EXTRA = dict(n_attn_heads=8, n_attn_layers=1, use_context_token=True)
 
 USERS_EMB_FILE  = '1mdo5best/attae/users_embeddings_attention_autoencoder_128.pt'
 MOVIES_EMB_FILE = '1mdo5best/attae/movies_embeddings_attention_autoencoder_128.pt'
@@ -76,12 +76,12 @@ def load_model(users_embeddings, movies_embeddings, users_features, movies_featu
             **AFIN_BEST,
         )
     else:
-        model = AFIN_V2(
+        model = AFINca(
             user_emb_dim   = users_embeddings.shape[1],
             movie_emb_dim  = movies_embeddings.shape[1],
             user_feat_dim  = users_features.shape[1],
             movie_feat_dim = movies_features.shape[1],
-            **AFIN_V2_BEST, **V2_EXTRA,
+            **AFIN_ca_BEST, **ca_EXTRA,
         )
     state = torch.load(CHECKPOINT, map_location=device, weights_only=True)
     model.load_state_dict(state)
