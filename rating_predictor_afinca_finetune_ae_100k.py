@@ -25,17 +25,17 @@ import sys
 import os
 import torch
 
-from rating_predictor_afinv2_finetune_ae import train, Tee
+from rating_predictor_afinca_finetune_ae import train, Tee
 from data_100k import load_dataset
 from settings import MOVIE_LENS_100k_DATASET_PATH
 
 SPLIT = 1
 AE_OUT_DIR = f'100k_u{SPLIT}_do5best'          # must match train_attention_autoencoder_100k.py's output_dir
-OUT_DIR    = f'100k_u{SPLIT}/afinv2_finetune_ae'
+OUT_DIR    = f'100k_u{SPLIT}/afinca_finetune_ae'
 
 os.makedirs(OUT_DIR, exist_ok=True)
-sys.stdout = Tee(f'{OUT_DIR}/afinv2_finetune_ae_log.txt')
-print(f'Logging to {OUT_DIR}/afinv2_finetune_ae_log.txt')
+sys.stdout = Tee(f'{OUT_DIR}/afinca_finetune_ae_log.txt')
+print(f'Logging to {OUT_DIR}/afinca_finetune_ae_log.txt')
 
 train_df, val_df, test_df, \
 train_rating_matrix, val_rating_matrix, test_rating_matrix, \
@@ -50,8 +50,8 @@ afin, users_encoder, movies_encoder, history, test_rmse, test_mae = train(
     users_encoder_ckpt   = f'{AE_OUT_DIR}/users_encoder_state_128.pt',
     movies_encoder_ckpt  = f'{AE_OUT_DIR}/movies_encoder_state_128.pt',
     embedding_dim        = 128,
-    interaction_dim       = 256,   # match the frozen AFIN-v2 100k run
-                                     # (rating_predictor_afinv2_100k.py) so
+    interaction_dim       = 256,   # match the frozen AFIN-ca 100k run
+                                     # (rating_predictor_afinca_100k.py) so
                                      # the fine-tuned comparison starts from
                                      # the same architecture
     n_attn_heads          = 8,
@@ -69,16 +69,16 @@ afin, users_encoder, movies_encoder, history, test_rmse, test_mae = train(
 )
 
 torch.save(afin.state_dict(),
-           f'{OUT_DIR}/afinv2_finetuned_best.pt')
+           f'{OUT_DIR}/afinca_finetuned_best.pt')
 torch.save(users_encoder.state_dict(),
            f'{OUT_DIR}/users_encoder_finetuned_best.pt')
 torch.save(movies_encoder.state_dict(),
            f'{OUT_DIR}/movies_encoder_finetuned_best.pt')
 
 print('\n' + '=' * 60)
-print('FINE-TUNED AFIN-V2 COMPLETE (ML-100k, u1)')
+print('FINE-TUNED AFINca COMPLETE (ML-100k, u1)')
 print(f'Test RMSE: {test_rmse:.4f}')
 print(f'Test MAE:  {test_mae:.4f}')
-print('Compare against frozen-embedding AFIN-v2 on the same 100k split '
-      '(see rating_predictor_afinv2_100k.py results).')
+print('Compare against frozen-embedding AFINca on the same 100k split '
+      '(see rating_predictor_afinca_100k.py results).')
 print('=' * 60)
