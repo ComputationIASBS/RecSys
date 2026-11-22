@@ -172,7 +172,7 @@ class BranchPooling(nn.Module):
 # Model
 # ---------------------------------------------------------------------------
 
-class AFIN_V2(nn.Module):
+class AFINca(nn.Module):
     """
     Parameters
     ----------
@@ -448,7 +448,7 @@ def train(
     test_loader  = DataLoader(test_ds,  batch_size=batch_size, shuffle=False,
                               num_workers=2, pin_memory=True)
 
-    model = AFIN_V2(
+    model = AFINca(
         user_emb_dim      = users_embeddings.shape[1],
         movie_emb_dim     = movies_embeddings.shape[1],
         user_feat_dim     = users_features.shape[1],
@@ -584,8 +584,8 @@ if __name__ == '__main__':
     from data_ml1m import load_dataset
     from settings import MOVIE_LENS_1M_DATASET_PATH
 
-    sys.stdout = Tee('1mdo5best/afinv2/afinv2_grid_search_log.txt')
-    print('Logging to afinv2_grid_search_log.txt')
+    sys.stdout = Tee('1mdo5best/afinca/afinca_grid_search_log.txt')
+    print('Logging to afinca_grid_search_log.txt')
 
     users_embeddings_file  = '1mdo5best/attae/users_embeddings_attention_autoencoder_128.pt'
     movies_embeddings_file = '1mdo5best/attae/movies_embeddings_attention_autoencoder_128.pt'
@@ -648,7 +648,7 @@ if __name__ == '__main__':
                 best_test_mae  = test_mae
                 best_params    = params
                 best_model     = model
-                torch.save(model.state_dict(), '1mdo5best/afinv2/afinv2_best.pt')
+                torch.save(model.state_dict(), '1mdo5best/afinca/afinca_best.pt')
                 print('  * best weights saved.')
         except Exception as e:
             print(f'  ! run failed: {e}')
@@ -670,5 +670,5 @@ if __name__ == '__main__':
     results_df = pd.DataFrame(all_results).sort_values('val_rmse')
     print('\nAll runs (sorted by val RMSE):')
     print(results_df.to_string(index=False))
-    results_df.to_csv('1mdo5best/afinv2/afinv2_grid_search_results.csv', index=False)
-    print('\nResults saved to afinv2_grid_search_results.csv')
+    results_df.to_csv('1mdo5best/afinca/afinca_grid_search_results.csv', index=False)
+    print('\nResults saved to afinca_grid_search_results.csv')
