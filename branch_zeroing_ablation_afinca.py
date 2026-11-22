@@ -1,63 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Branch-zeroing causal ablation for AFINca branch attention weights, run
-across both variants (frozen embeddings, fine-tuned encoder) and compared
-side by side against the pooling gate's own reported importance.
-
-WHY THIS SCRIPT EXISTS
------------------------
-analyze_interpretability_v2_ft.py answers "what does the pooling gate say
-is important" (mean weight per branch, dominant-branch fraction, activity
-quartile shifts). It does NOT answer whether the gate's stated importance
-is causally load-bearing -- a branch could have low mean weight simply
-because the softmax spreads mass elsewhere, without that meaning the branch
-contributes nothing to the prediction.
-
-This script complements that file with the causal check: for each of the
-four branches, force its FINAL POOLING weight to zero and renormalize the
-remaining three so they still sum to 1, leaving the OTHER branches'
-relative weighting untouched. Re-run inference with this ablated gate and
-measure the RMSE degradation. A branch whose removal barely moves RMSE is
-one the model isn't actually relying on, regardless of what its raw mean
-attention weight suggested; a branch whose removal causes a large RMSE
-jump is causally load-bearing even if its mean weight looked modest.
-
-AFINca vs AFIN, what changes here:
-  AFIN has ONE gate (context -> softmax over 4 branches) that directly
-  produces the weights consumed by the weighted sum. AFINca instead
-  runs the four branch tokens through cross-branch self-attention layers
-  FIRST (so branches can influence each other's representations), and only
-  THEN pools the (now cross-attended) branch tokens with a gate identical
-  in shape/semantics to AFIN's own (model.pooling.gate). Zeroing here
-  targets that final pooling gate's weights -- i.e. the same causal lever
-  as AFIN's ablation (the gate's own attention-share), just applied after
-  the cross-attention stage rather than in place of it. The cross-attention
-  layers themselves are left untouched; this ablation is not testing
-  whether branch-to-branch attention matters, only whether the pooling
-  gate's stated branch importance is causally load-bearing.
-
-Zeroing is done at the POOLING-WEIGHT level (not by zeroing the branch's
-raw vector before the weighted sum, and not inside the cross-attention
-layers), for the same reason as in the AFIN version: the paper's claim
-under test is specifically about the gate's weight allocation, not about
-the raw branch signal existing at all. Weight-level zeroing with
-renormalization isolates the gate's own attention-share as the causal
-lever.
-
-This script reuses RUN_CONFIGS / load_model / InteractionDataset from
-analyze_interpretability_v2_ft.py so it stays in sync with whatever
-checkpoint paths and hyperparameters are already confirmed working there
-(interaction_dim=256, n_attn_heads=8, n_attn_layers=1, hidden_dim=128,
-n_hidden=5, dropout=0.2 -- confirmed against the winning grid-search row).
-Import rather than duplicate.
-
-OUTPUTS (written to ./interpretability_analysis_v2/):
-  <variant>/branch_zeroing_ablation.csv   per-branch RMSE / MAE under ablation
-  branch_zeroing_comparison.png           grouped bar: RMSE delta per branch, frozen vs fine-tuned
-  branch_zeroing_comparison.csv           merged table, both variants side by side
-"""
-
 import os
 import numpy as np
 import pandas as pd
@@ -69,30 +9,20 @@ from sklearn.metrics import root_mean_squared_error, mean_absolute_error
 
 from data_ml1m import load_dataset
 from settings import MOVIE_LENS_1M_DATASET_PATH
-from analyze_interpretability_v2_ft import (
+from analyze_interpretability_ca_ft import (
     RUN_CONFIGS,
     BRANCH_NAMES,
     InteractionDataset,
     load_model,
 )
-OUT_DIR = 'interpretability_analysis_v2/branch_zeroing'
+OUT_DIR = 'interpretability_analysis_ca/branch_zeroing'
 N_BRANCHES = len(BRANCH_NAMES)
 
 
 # ---------------------------------------------------------------------------
 # Ablated forward pass
 # ---------------------------------------------------------------------------
-#
-# model(...) with return_weights=True normally returns (rating, {'cross_attn':
-# ..., 'pool_weights': ...}) for AFINca, where the mlp consumes `combined =
-# (pool_weights.unsqueeze(-1) * branches).sum(dim=1)` -- branches here being
-# the CROSS-ATTENDED tokens, not the raw branch1..4 stack. We can't
-# intercept that internal sum without touching model internals, so instead
-# we recompute the branch stack, run it through the model's own
-# cross-attention stack unmodified, then zero + renormalize the target
-# branch's POOLING weight, recombine, and run the recombined vector through
-# model.mlp. This exactly mirrors AFIN_V2.forward, so if that architecture
-# changes, this needs to change with it.
+
 
 def forward_with_branch_zeroed(model, u_emb, m_emb, u_feat, m_feat, zero_branch_idx):
     branch1 = model.collab_summariser(
@@ -131,24 +61,14 @@ def forward_with_branch_zeroed(model, u_emb, m_emb, u_feat, m_feat, zero_branch_
 
 
 def maybe_load_encoders_and_embed(cfg, train_rating_matrix, val_rating_matrix, device):
-    """
-    Returns (users_embeddings, movies_embeddings) as static tensors either
-    way. If cfg uses precomputed tensors, just loads and returns them
-    (matches analyze_interpretability_v2_ft.py's run_variant). If cfg
-    points at encoder state dicts, rebuilds the encoder and runs it once
-    over train+val (test-time convention, matching Stage 1 extraction) to
-    get a static embedding tensor for this ablation run. Ablation here
-    holds the encoder FIXED at its post-fine-tune state -- we are not
-    re-fine-tuning during ablation, only measuring the already-trained
-    model's causal reliance on each branch.
-    """
+
     if cfg.get('emb_source', 'tensor') == 'tensor':
         users_embeddings = torch.load(cfg['users_emb_file'], weights_only=True)
         movies_embeddings = torch.load(cfg['movies_emb_file'], weights_only=True)
         return users_embeddings, movies_embeddings
 
     # encoder_state_dict case
-    from rating_predictor_afinv2_finetune_ae import Encoder
+    from rating_predictor_afinca_finetune_ae import Encoder
 
     n_users = train_rating_matrix.shape[0]
     n_movies = train_rating_matrix.shape[1]
