@@ -3,9 +3,9 @@
 """
 Pairwise bootstrap RMSE comparison across four models:
     1. AFIN            (frozen embeddings)   -> 1mdo5best/afin/afin_best.pt
-    2. AFIN-v2          (frozen embeddings)   -> 1mdo5best/afinv2/afinv2_best.pt
+    2. AFIN-ca          (frozen embeddings)   -> 1mdo5best/afinca/afinca_best.pt
     3. AFIN fine-tuned  (fine-tuned embeddings)-> 1mdo5best/afin_finetune_ae/
-    4. AFIN-v2 fine-tuned (fine-tuned embeds)  -> 1mdo5best/afinv2_finetune_ae/
+    4. AFIN-ca fine-tuned (fine-tuned embeds)  -> 1mdo5best/afinca_finetune_ae/
 
 Generates per-sample predictions for all four models on the SAME test set,
 in the SAME row order, so residuals are paired -- this is required for a
@@ -19,10 +19,10 @@ For each of the 6 pairs, reports:
 
 ARCHITECTURE PARAMETERS
 ------------------------
-AFIN and AFIN-v2 architecture hyperparameters below must match what was
+AFIN and AFIN-ca architecture hyperparameters below must match what was
 actually used to produce the checkpoints being loaded (interaction_dim,
 hidden_dim, n_hidden, dropout for AFIN; plus n_attn_heads / n_attn_layers /
-use_context_token for AFIN-v2). Confirmed against grid search results before
+use_context_token for AFIN-ca). Confirmed against grid search results before
 running -- update ARCH_* dicts below if your winning configuration differs.
 """
 
@@ -33,7 +33,7 @@ import torch.nn as nn
 from sklearn.metrics import root_mean_squared_error
 
 from rating_predictor_afin import AttentiveFactorizationInteractionNetwork
-from rating_predictor_afinv2 import AFIN_V2
+from rating_predictor_afinca import AFINca
 from rating_predictor_afin_finetune_ae import Encoder as FinetuneEncoder
 
 from data_ml1m import load_dataset
@@ -51,7 +51,7 @@ ARCH_AFIN = dict(
     dropout         = 0.2,
 )
 
-ARCH_AFINV2 = dict(
+ARCH_AFINca = dict(
     interaction_dim   = 256,
     n_attn_heads      = 8,
     n_attn_layers     = 1,
@@ -66,13 +66,13 @@ AE_DROPOUT    = 0.5
 
 CKPT = dict(
     afin_frozen       = '1mdo5best/afin/afin_best.pt',
-    afinv2_frozen     = '1mdo5best/afinv2/afinv2_best.pt',
+    afinca_frozen     = '1mdo5best/afinca/afinca_best.pt',
     afin_ft           = '1mdo5best/afin_finetune_ae/afin_finetuned_best.pt',
     afin_ft_users_enc = '1mdo5best/afin_finetune_ae/users_encoder_finetuned_best.pt',
     afin_ft_movies_enc= '1mdo5best/afin_finetune_ae/movies_encoder_finetuned_best.pt',
-    afinv2_ft           = '1mdo5best/afinv2_finetune_ae/afinv2_finetuned_best.pt',
-    afinv2_ft_users_enc = '1mdo5best/afinv2_finetune_ae/users_encoder_finetuned_best.pt',
-    afinv2_ft_movies_enc= '1mdo5best/afinv2_finetune_ae/movies_encoder_finetuned_best.pt',
+    afinca_ft           = '1mdo5best/afinca_finetune_ae/afinca_finetuned_best.pt',
+    afinca_ft_users_enc = '1mdo5best/afinca_finetune_ae/users_encoder_finetuned_best.pt',
+    afinca_ft_movies_enc= '1mdo5best/afinca_finetune_ae/movies_encoder_finetuned_best.pt',
     users_embeddings  = '1mdo5best/attae/users_embeddings_attention_autoencoder_128.pt',
     movies_embeddings = '1mdo5best/attae/movies_embeddings_attention_autoencoder_128.pt',
 )
@@ -190,20 +190,20 @@ if __name__ == '__main__':
     )
     print(f'  AFIN frozen RMSE:            {root_mean_squared_error(y_true, preds_afin_frozen):.4f}')
 
-    # --- AFIN-v2 frozen --------------------------------------------------
-    afinv2_frozen = AFIN_V2(
+    # --- AFIN-ca frozen --------------------------------------------------
+    afinca_frozen = AFINca(
         user_emb_dim   = users_embeddings.shape[1],
         movie_emb_dim  = movies_embeddings.shape[1],
         user_feat_dim  = users_features.shape[1],
         movie_feat_dim = movies_features.shape[1],
-        **ARCH_AFINV2,
+        **ARCH_AFINca,
     ).to(device)
-    afinv2_frozen.load_state_dict(torch.load(CKPT['afinv2_frozen'], weights_only=True, map_location=device))
-    preds_afinv2_frozen = predict_frozen(
-        afinv2_frozen, test_df, users_embeddings, movies_embeddings,
+    afinca_frozen.load_state_dict(torch.load(CKPT['afinca_frozen'], weights_only=True, map_location=device))
+    preds_afinca_frozen = predict_frozen(
+        afinca_frozen, test_df, users_embeddings, movies_embeddings,
         users_features, movies_features, device
     )
-    print(f'  AFIN-v2 frozen RMSE:         {root_mean_squared_error(y_true, preds_afinv2_frozen):.4f}')
+    print(f'  AFIN-ca frozen RMSE:         {root_mean_squared_error(y_true, preds_afinca_frozen):.4f}')
 
     # --- AFIN fine-tuned --------------------------------------------------
     afin_ft = AttentiveFactorizationInteractionNetwork(
@@ -224,31 +224,31 @@ if __name__ == '__main__':
     )
     print(f'  AFIN fine-tuned RMSE:        {root_mean_squared_error(y_true, preds_afin_ft):.4f}')
 
-    # --- AFIN-v2 fine-tuned -----------------------------------------------
-    afinv2_ft = AFIN_V2(
+    # --- AFIN-ca fine-tuned -----------------------------------------------
+    afinca_ft = AFINca(
         user_emb_dim   = EMBEDDING_DIM,
         movie_emb_dim  = EMBEDDING_DIM,
         user_feat_dim  = users_features.shape[1],
         movie_feat_dim = movies_features.shape[1],
-        **ARCH_AFINV2,
+        **ARCH_AFINca,
     ).to(device)
-    afinv2_ft.load_state_dict(torch.load(CKPT['afinv2_ft'], weights_only=True, map_location=device))
-    afinv2_ft_users_enc  = FinetuneEncoder(n_movies, EMBEDDING_DIM, dropout=AE_DROPOUT).to(device)
-    afinv2_ft_movies_enc = FinetuneEncoder(n_users,  EMBEDDING_DIM, dropout=AE_DROPOUT).to(device)
-    afinv2_ft_users_enc.load_state_dict(torch.load(CKPT['afinv2_ft_users_enc'], weights_only=True, map_location=device))
-    afinv2_ft_movies_enc.load_state_dict(torch.load(CKPT['afinv2_ft_movies_enc'], weights_only=True, map_location=device))
-    preds_afinv2_ft = predict_finetuned(
-        afinv2_ft, afinv2_ft_users_enc, afinv2_ft_movies_enc, test_df,
+    afinca_ft.load_state_dict(torch.load(CKPT['afinca_ft'], weights_only=True, map_location=device))
+    afinca_ft_users_enc  = FinetuneEncoder(n_movies, EMBEDDING_DIM, dropout=AE_DROPOUT).to(device)
+    afinca_ft_movies_enc = FinetuneEncoder(n_users,  EMBEDDING_DIM, dropout=AE_DROPOUT).to(device)
+    afinca_ft_users_enc.load_state_dict(torch.load(CKPT['afinca_ft_users_enc'], weights_only=True, map_location=device))
+    afinca_ft_movies_enc.load_state_dict(torch.load(CKPT['afinca_ft_movies_enc'], weights_only=True, map_location=device))
+    preds_afinca_ft = predict_finetuned(
+        afinca_ft, afinca_ft_users_enc, afinca_ft_movies_enc, test_df,
         trainval_matrix, users_features, movies_features, device
     )
-    print(f'  AFIN-v2 fine-tuned RMSE:     {root_mean_squared_error(y_true, preds_afinv2_ft):.4f}')
+    print(f'  AFIN-ca fine-tuned RMSE:     {root_mean_squared_error(y_true, preds_afinca_ft):.4f}')
 
     # --- Pairwise bootstrap -------------------------------------------------
     models = {
         'AFIN (frozen)':         preds_afin_frozen,
-        'AFIN-v2 (frozen)':      preds_afinv2_frozen,
+        'AFIN-ca (frozen)':      preds_afinca_frozen,
         'AFIN (fine-tuned)':     preds_afin_ft,
-        'AFIN-v2 (fine-tuned)':  preds_afinv2_ft,
+        'AFIN-ca (fine-tuned)':  preds_afinca_ft,
     }
 
     print('\n' + '=' * 70)
