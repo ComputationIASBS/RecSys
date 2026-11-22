@@ -50,8 +50,7 @@ users_features, movies_features = load_dataset(
     MOVIE_LENS_100k_DATASET_PATH, split=SPLIT, val_size=0.15
 )
 
-# 100k is ~10x smaller than 1M — start from a smaller/faster grid than
-# your 1M search to sanity-check things before scaling up, then widen.
+
 param_grid = {
     'interaction_dim': [128, 256],
     'hidden_dim':      [64, 128],
@@ -61,7 +60,7 @@ param_grid = {
     'weight_decay':    [1e-1],
 }
 
-FIXED = dict(epochs=200, batch_size=4096, patience=20)  # smaller batch: 100k has far fewer rows
+FIXED = dict(epochs=200, batch_size=4096, patience=20) 
 best_val_rmse  = float('inf')
 best_test_rmse = None
 best_test_mae  = None
@@ -73,8 +72,8 @@ progress_bar = tqdm(total=len(param_list))
 for params in param_list:
     progress_bar.update(1)
     print(f'\nTrying: {params}')
-    model = None  # guard so `finally` never references an undefined name,
-                  # regardless of what train() returns or raises
+    model = None  
+      
     try:
         model, history, test_rmse, test_mae = train(
             train_df, val_df, test_df,
