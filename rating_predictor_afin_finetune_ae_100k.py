@@ -7,9 +7,7 @@ rating_predictor_afin_finetune_ae.py via import — only the data source,
 checkpoint paths, and entry point differ.
 
 PREREQUISITE: this script loads pretrained encoder *state dicts*, not
-full embeddings. Your train_attention_autoencoder_100k.py currently only
-saves the extracted embeddings (users_embeddings_attention_autoencoder_128.pt),
-not model.encoder.state_dict(). Before running this script you need to
+full embeddings. Before running this script, you need to
 add, right after each `model.load_state_dict(best_weights)` call in
 train_attention_autoencoder_100k.py:
 
@@ -18,7 +16,7 @@ train_attention_autoencoder_100k.py:
     torch.save(model.encoder.state_dict(),
                f"{output_dir}/movies_encoder_state_{ED}.pt")  # movies block
 
-and rerun it once for ED=128 (matching embedding_dim below) so the two
+and rerun it once for ED (matching embedding_dim) so the two
 checkpoint files referenced here actually exist.
 """
 
@@ -51,10 +49,7 @@ afin, users_encoder, movies_encoder, history, test_rmse, test_mae = train(
     users_encoder_ckpt  = f'{AE_OUT_DIR}/users_encoder_state_128.pt',
     movies_encoder_ckpt = f'{AE_OUT_DIR}/movies_encoder_state_128.pt',
     embedding_dim   = 128,
-    interaction_dim = 256,   # 100k is much smaller than 1M -- 1536 (the 1M
-                              # setting) is oversized here and will likely
-                              # overfit fast; start narrower and widen only
-                              # if val RMSE says it's underfitting
+    interaction_dim = 256,   
     hidden_dim      = 128,
     n_hidden        = 3,
     dropout          = 0.2,
@@ -62,7 +57,7 @@ afin, users_encoder, movies_encoder, history, test_rmse, test_mae = train(
     encoder_lr_mult  = 0.1,
     weight_decay     = 1e-1,
     epochs           = 200,
-    batch_size       = 4096,   # 100k has far fewer rows than 1M
+    batch_size       = 4096,
     patience         = 20,
 )
 
