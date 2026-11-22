@@ -3,17 +3,17 @@ import sys
 import os
 import torch
 
-from rating_predictor_afinv2 import train, Tee
+from rating_predictor_afinca import train, Tee
 from data_100k import load_dataset
 from settings import MOVIE_LENS_100k_DATASET_PATH
 
 SPLIT = 1
 AE_OUT_DIR = f'100k_u{SPLIT}_do5best'   # must match train_attention_autoencoder_100k.py's output_dir
-OUT_DIR    = f'100k_u{SPLIT}/afinv2'
+OUT_DIR    = f'100k_u{SPLIT}/afinca'
 
 os.makedirs(OUT_DIR, exist_ok=True)
-sys.stdout = Tee(f'{OUT_DIR}/afinv2_log.txt')
-print(f'Logging to {OUT_DIR}/afinv2_log.txt')
+sys.stdout = Tee(f'{OUT_DIR}/afinca_log.txt')
+print(f'Logging to {OUT_DIR}/afinca_log.txt')
 
 users_embeddings_file  = f'{AE_OUT_DIR}/users_embeddings_attention_autoencoder_128.pt'
 movies_embeddings_file = f'{AE_OUT_DIR}/movies_embeddings_attention_autoencoder_128.pt'
@@ -45,9 +45,9 @@ model, history, test_rmse = train(
     patience            = 20,
 )
 
-torch.save(model.state_dict(), f'{OUT_DIR}/afinv2_best.pt')
+torch.save(model.state_dict(), f'{OUT_DIR}/afinca_best.pt')
 
 print('\n' + '=' * 60)
-print('AFIN-V2 (FROZEN) COMPLETE (ML-100k, u1)')
+print('AFINca (FROZEN) COMPLETE (ML-100k, u1)')
 print(f'Test RMSE: {test_rmse:.4f}')
 print('=' * 60)
