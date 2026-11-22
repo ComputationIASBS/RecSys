@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-ML-100k (u1 split) entry point for fine-tuned AFIN-v2 (joint encoder +
-AFIN-v2 training, differential LR).
+ML-100k (u1 split) entry point for fine-tuned AFINca (joint encoder +
+AFINca training, differential LR).
 
 Reuses train()/Encoder/load_pretrained_encoder/Tee unmodified from
-rating_predictor_afinv2_finetune_ae.py via import -- only the data source,
+rating_predictor_afinca_finetune_ae.py via import -- only the data source,
 checkpoint paths, and entry point differ.
 
 PREREQUISITE: this script loads pretrained encoder *state dicts*, not full
