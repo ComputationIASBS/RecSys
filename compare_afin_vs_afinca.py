@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Matched-capacity comparison: AFIN vs AFIN-v2.
+Matched-capacity comparison: AFIN vs AFINca.
 
-The grid search results for AFIN-v2 landed in a suspiciously tight RMSE
+The grid search results for AFIN-ca landed in a suspiciously tight RMSE
 band (0.850-0.852) regardless of heads/layers/interaction_dim. Before
 concluding anything about cross-attention, we need to know two things:
 
@@ -11,13 +11,13 @@ concluding anything about cross-attention, we need to know two things:
      (interaction_dim, hidden_dim, n_hidden)? If yes, the tight band is
      just this dataset's noise floor at this capacity, not evidence that
      cross-attention is a no-op.
-  2. Is the attention inside AFIN-v2 actually doing selective routing
+  2. Is the attention inside AFIN-ca actually doing selective routing
      between branches, or has it collapsed to near-identity / near-uniform
      (in which case it IS effectively a no-op, and the matched RMSE
      would be expected)?
 
 This script trains both models once each at a fixed, matched capacity,
-prints RMSEs side by side, and runs attention_diagnostics on the v2 model.
+prints RMSEs side by side, and runs attention_diagnostics on the ca model.
 """
 
 import sys
@@ -25,9 +25,9 @@ import torch
 import gc
 
 from rating_predictor_attention import train as train_afin
-from rating_predictor_attention_v2 import (
-    train as train_afin_v2,
-    AFIN_V2,
+from rating_predictor_attention_ca import (
+    train as train_afin_ca,
+    AFINca,
     InteractionDataset,
     attention_diagnostics,
 )
@@ -49,8 +49,8 @@ MATCHED = dict(
 )
 FIXED = dict(epochs=200, batch_size=16384, patience=20)
 
-# AFIN-v2-only params
-V2_EXTRA = dict(n_attn_heads=8, n_attn_layers=2, use_context_token=True)
+# AFIN-ca-only params
+ca_EXTRA = dict(n_attn_heads=8, n_attn_layers=2, use_context_token=True)
 
 
 def main():
@@ -85,15 +85,15 @@ def main():
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
 
-    # --- AFIN-v2 (cross-attention) ------------------------------------------
-    print('\n--- Training AFIN-v2 (cross-attention over branches) ---')
-    v2_model, v2_hist, v2_test_rmse = train_afin_v2(
+    # --- AFIN-ca (cross-attention) ------------------------------------------
+    print('\n--- Training AFIN-ca (cross-attention over branches) ---')
+    ca_model, ca_hist, ca_test_rmse = train_afin_ca(
         train_df, val_df, test_df,
         users_embeddings, movies_embeddings,
         users_features, movies_features,
-        **MATCHED, **V2_EXTRA, **FIXED,
+        **MATCHED, **ca_EXTRA, **FIXED,
     )
-    v2_val_rmse = min(v2_hist['val_rmse'])
+    ca_val_rmse = min(ca_hist['val_rmse'])
 
     # --- Side-by-side ---------------------------------------------------------
     print('\n' + '=' * 60)
@@ -101,25 +101,25 @@ def main():
     print('=' * 60)
     print(f'{"Model":<12} {"val_rmse":>10} {"test_rmse":>10}')
     print(f'{"AFIN":<12} {afin_val_rmse:>10.4f} {afin_test_rmse:>10.4f}')
-    print(f'{"AFIN-v2":<12} {v2_val_rmse:>10.4f} {v2_test_rmse:>10.4f}')
-    delta = afin_test_rmse - v2_test_rmse
+    print(f'{"AFIN-ca":<12} {ca_val_rmse:>10.4f} {ca_test_rmse:>10.4f}')
+    delta = afin_test_rmse - ca_test_rmse
     pct = 100 * delta / afin_test_rmse
-    print(f'\nDelta (AFIN - AFIN-v2) on test RMSE: {delta:+.4f}  ({pct:+.2f}%)')
+    print(f'\nDelta (AFIN - AFIN-ca) on test RMSE: {delta:+.4f}  ({pct:+.2f}%)')
     if abs(pct) < 0.5:
         print('-> Difference is within noise; cross-attention is likely '
               'NOT contributing meaningfully at this capacity.')
     elif delta > 0:
-        print('-> AFIN-v2 improves over AFIN at matched capacity.')
+        print('-> AFIN-ca improves over AFIN at matched capacity.')
     else:
-        print('-> AFIN-v2 is WORSE than AFIN at matched capacity -- '
+        print('-> AFIN-ca is WORSE than AFIN at matched capacity -- '
               'cross-attention may be adding optimisation difficulty '
               'without benefit here.')
 
-    # --- Attention diagnostics on the trained v2 model ------------------------
+    # --- Attention diagnostics on the trained ca model ------------------------
     val_ds = InteractionDataset(val_df, users_embeddings, movies_embeddings,
                                 users_features, movies_features)
     val_loader = DataLoader(val_ds, batch_size=FIXED['batch_size'], shuffle=False)
-    attention_diagnostics(v2_model, val_loader, device)
+    attention_diagnostics(ca_model, val_loader, device)
 
 
 if __name__ == '__main__':
