@@ -24,7 +24,7 @@ This script:
      table + grouped bar chart: does fine-tuning shift branch reliance,
      the cold-start effect, or per-branch error rates?
 
-Outputs (written to ./interpretability_analysis_v2/):
+Outputs (written to ./interpretability_analysis_ca/):
   <variant>/branch_weights_test.csv       per-sample branch weights + activity
   <variant>/branch_by_activity.png        branch weight vs. activity, per variant
   <variant>/branch_dominance_hist.png     histogram of dominant branch, per variant
@@ -43,11 +43,11 @@ from scipy.stats import pearsonr, spearmanr
 
 from data_ml1m import load_dataset
 from settings import MOVIE_LENS_1M_DATASET_PATH
-from rating_predictor_afinv2 import AFIN_V2
-from rating_predictor_afinv2_finetune_ae import Encoder
+from rating_predictor_afinca import AFINca
+from rating_predictor_afinca_finetune_ae import Encoder
 from torch.utils.data import DataLoader, Dataset
 
-OUT_DIR = 'interpretability_analysis_v2'
+OUT_DIR = 'interpretability_analysis_ca'
 os.makedirs(OUT_DIR, exist_ok=True)
 
 BRANCH_NAMES = [
@@ -58,20 +58,20 @@ BRANCH_NAMES = [
 ]
 
 RUN_CONFIGS = {
-    'afinv2_frozen': dict(
+    'afinca_frozen': dict(
         label='AFINca (frozen)',
-        checkpoint='1mdo5best/afinv2/afinv2_best.pt',
+        checkpoint='1mdo5best/afinca/afinca_best.pt',
         users_emb_file='1mdo5best/attae/users_embeddings_attention_autoencoder_128.pt',
         movies_emb_file='1mdo5best/attae/movies_embeddings_attention_autoencoder_128.pt',
         emb_source='tensor',
         model_hparams=dict(interaction_dim=256, hidden_dim=128, n_hidden=5, dropout=0.2,
                             n_attn_heads=8, n_attn_layers=1, use_context_token=True),
     ),
-    'afinv2_finetuned': dict(
+    'afinca_finetuned': dict(
         label='AFINca (fine-tuned)',
-        checkpoint='1mdo5best/afinv2_finetune_ae/afinv2_finetuned_best.pt',
-        users_emb_file='1mdo5best/afinv2_finetune_ae/users_encoder_finetuned_best.pt',
-        movies_emb_file='1mdo5best/afinv2_finetune_ae/movies_encoder_finetuned_best.pt',
+        checkpoint='1mdo5best/afinca_finetune_ae/afinca_finetuned_best.pt',
+        users_emb_file='1mdo5best/afinca_finetune_ae/users_encoder_finetuned_best.pt',
+        movies_emb_file='1mdo5best/afinca_finetune_ae/movies_encoder_finetuned_best.pt',
         emb_source='encoder_state_dict',   # 'tensor' or 'encoder_state_dict'
         encoder_embedding_dim=128,
         encoder_dropout=0.5,               # use when training CAAE
@@ -82,7 +82,7 @@ RUN_CONFIGS = {
 
 
 # ---------------------------------------------------------------------------
-# Dataset (mirrors InteractionDataset from rating_predictor_afinv2.py)
+# Dataset (mirrors InteractionDataset from rating_predictor_afinca.py)
 # ---------------------------------------------------------------------------
 
 class InteractionDataset(Dataset):
@@ -115,7 +115,7 @@ class InteractionDataset(Dataset):
 def load_model(cfg, users_embeddings, movies_embeddings,
                users_features, movies_features, device):
 
-    model = AFIN_V2(
+    model = AFINca(
         user_emb_dim   = users_embeddings.shape[1],
         movie_emb_dim  = movies_embeddings.shape[1],
         user_feat_dim  = users_features.shape[1],
@@ -135,7 +135,7 @@ def compute_embeddings_from_encoder_ckpt(users_ckpt, movies_ckpt, embedding_dim,
     dicts and runs a forward pass over the combined train+val rating matrix
     to produce embedding tensors -- mirroring how Stage 1 extracts frozen
     embeddings, and how `embed()` inside
-    rating_predictor_afinv2_finetune_ae.py computes them during training.
+    rating_predictor_afinca_finetune_ae.py computes them during training.
     """
     n_users, n_movies = train_matrix.shape
 
