@@ -1,20 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Paired bootstrap comparison of test-set RMSE between models.
-
-For each pair of models, resamples the (shared) test set with replacement
-many times, computes RMSE for both models on each resample, and reports
-the distribution of the RMSE delta (model_a - model_b). A 95% CI that
-excludes 0 means the difference is significant at that level; a CI that
-straddles 0 means the models are statistically indistinguishable — which
-is exactly the evidence needed to support a "negative ablation" claim
-(e.g. AFIN vs AFIN-v2).
-
-Usage: fill in `load_predictions()` for however you currently generate
-per-sample test predictions for each model, then run the script.
-"""
-
 import numpy as np
 import pandas as pd
 from itertools import combinations
