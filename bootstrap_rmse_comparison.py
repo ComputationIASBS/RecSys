@@ -95,7 +95,7 @@ def run_all_pairs(y_true, model_preds: dict, n_boot=10000, ci=0.95, seed=42):
 def load_predictions(test_df, users_embeddings, movies_embeddings,
                       users_features, movies_features, device):
     """
-    Returns (y_true, {model_name: preds}) for AFIN and AFIN-v2 on the
+    Returns (y_true, {model_name: preds}) for AFIN and AFIN-ca on the
     shared test set. Adjust checkpoint paths / hyperparameters below to
     match your actual saved artifacts (read them off the corresponding
     *_grid_search_results.csv if unsure).
@@ -127,26 +127,26 @@ def load_predictions(test_df, users_embeddings, movies_embeddings,
             preds.append(afin(u_emb, m_emb, u_feat, m_feat).cpu().numpy())
     model_preds['AFIN'] = np.concatenate(preds)
 
-    # ---- AFIN-v2 ----
-    from rating_predictor_afinv2 import AFIN_V2, InteractionDataset as AfinV2DS
-    afinv2 = AFIN_V2(
+    # ---- AFIN-ca ----
+    from rating_predictor_afinca import AFINca, InteractionDataset as AfincaDS
+    afinca = AFINca(
         user_emb_dim=users_embeddings.shape[1], movie_emb_dim=movies_embeddings.shape[1],
         user_feat_dim=users_features.shape[1], movie_feat_dim=movies_features.shape[1],
         interaction_dim=128, n_attn_heads=8, n_attn_layers=1,
         hidden_dim=128, n_hidden=5, dropout=0.2, use_context_token=True,
     ).to(device)
-    afinv2.load_state_dict(torch.load('1mdo5best/afinv2/afinv2_best.pt', map_location=device, weights_only=True))
-    afinv2.eval()
+    afinca.load_state_dict(torch.load('1mdo5best/afinca/afinca_best.pt', map_location=device, weights_only=True))
+    afinca.eval()
 
-    test_ds = AfinV2DS(test_df, users_embeddings, movies_embeddings, users_features, movies_features)
+    test_ds = AfincaDS(test_df, users_embeddings, movies_embeddings, users_features, movies_features)
     loader = DataLoader(test_ds, batch_size=8192, shuffle=False)
     preds = []
     with torch.no_grad():
         for u_emb, m_emb, u_feat, m_feat, y in loader:
             u_emb, m_emb = u_emb.to(device), m_emb.to(device)
             u_feat, m_feat = u_feat.to(device), m_feat.to(device)
-            preds.append(afinv2(u_emb, m_emb, u_feat, m_feat).cpu().numpy())
-    model_preds['AFIN-v2'] = np.concatenate(preds)
+            preds.append(afinca(u_emb, m_emb, u_feat, m_feat).cpu().numpy())
+    model_preds['AFIN-ca'] = np.concatenate(preds)
 
     return y_true, model_preds
 
