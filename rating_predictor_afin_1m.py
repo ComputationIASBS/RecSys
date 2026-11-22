@@ -31,7 +31,7 @@ import numpy as np
 
 
 # ---------------------------------------------------------------------------
-# Dataset  (unchanged from FIN)
+# Dataset
 # ---------------------------------------------------------------------------
 
 class InteractionDataset(Dataset):
@@ -103,9 +103,9 @@ class BranchAttention(nn.Module):
         )
 
     def forward(self, context, branches):
-        # branches: (B, N, D)
-        weights = torch.softmax(self.gate(context), dim=-1)   # (B, N)
-        # weighted sum: (B, N, 1) * (B, N, D) → sum over N → (B, D)
+       
+        weights = torch.softmax(self.gate(context), dim=-1) 
+       
         out = (weights.unsqueeze(-1) * branches).sum(dim=1)
         return out, weights
 
@@ -169,7 +169,7 @@ class AttentiveFactorizationInteractionNetwork(nn.Module):
         # --- Attention gate ----------------------------------------------
         # Context = raw inputs concatenated, projected to a compact vector
         raw_context_dim = user_emb_dim + movie_emb_dim + user_feat_dim + movie_feat_dim
-        context_dim = interaction_dim  # project down before gate
+        context_dim = interaction_dim  
         self.context_proj = nn.Sequential(
             nn.Linear(raw_context_dim, context_dim),
             nn.GELU(),
@@ -213,7 +213,7 @@ class AttentiveFactorizationInteractionNetwork(nn.Module):
         context = self.context_proj(
             torch.cat([u_emb, m_emb, u_feat, m_feat], dim=1)
         )
-        combined, weights = self.attention(context, branches)  # (B, D), (B, 4)
+        combined, weights = self.attention(context, branches) 
 
         # --- Predict -----------------------------------------------------
         rating = self.mlp(combined).squeeze(1)
@@ -360,7 +360,7 @@ def train(
 
 
 # ---------------------------------------------------------------------------
-# Tee  (mirrors print output to log file)
+# Tee 
 # ---------------------------------------------------------------------------
 
 class Tee:
