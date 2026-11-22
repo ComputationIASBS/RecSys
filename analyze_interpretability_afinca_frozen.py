@@ -17,7 +17,7 @@ This script mirrors analyze_interpretability.py, but is hardcoded to
 AFINca (`model(..., return_weights=True)` returns a dict with
 'pool_weights' + 'cross_attn', not a bare tensor like AFIN).
 
-Outputs (written to ./interpretability_analysis_v2/):
+Outputs (written to ./interpretability_analysis_ca/):
   - branch_weights_test.csv       per-sample branch weights + activity counts
   - branch_by_activity.png        branch weight vs. user activity
   - branch_dominance_hist.png     histogram of which branch "wins" per sample
@@ -33,10 +33,10 @@ from scipy.stats import pearsonr, spearmanr
 
 from data_ml1m import load_dataset
 from settings import MOVIE_LENS_1M_DATASET_PATH
-from rating_predictor_afinv2 import AFIN_V2, InteractionDataset
+from rating_predictor_afinca import AFINca, InteractionDataset
 from torch.utils.data import DataLoader
 
-OUT_DIR = 'interpretability_analysis_v2'
+OUT_DIR = 'interpretability_analysis_ca'
 os.makedirs(OUT_DIR, exist_ok=True)
 
 BRANCH_NAMES = [
@@ -46,22 +46,22 @@ BRANCH_NAMES = [
     'Branch 4-Cross (m_e \u2299 u_f)',
 ]
 
-CHECKPOINT = '1mdo5best/afinv2/afinv2_best.pt'
+CHECKPOINT = '1mdo5best/afinca/afinca_best.pt'
 
-AFIN_V2_BEST = dict(interaction_dim=256, hidden_dim=128, n_hidden=5, dropout=0.2)
-V2_EXTRA = dict(n_attn_heads=8, n_attn_layers=1, use_context_token=True)
+AFIN_ca_BEST = dict(interaction_dim=256, hidden_dim=128, n_hidden=5, dropout=0.2)
+ca_EXTRA = dict(n_attn_heads=8, n_attn_layers=1, use_context_token=True)
 
 USERS_EMB_FILE  = '1mdo5best/attae/users_embeddings_attention_autoencoder_128.pt'
 MOVIES_EMB_FILE = '1mdo5best/attae/movies_embeddings_attention_autoencoder_128.pt'
 
 
 def load_model(users_embeddings, movies_embeddings, users_features, movies_features, device):
-    model = AFIN_V2(
+    model = AFINca(
         user_emb_dim   = users_embeddings.shape[1],
         movie_emb_dim  = movies_embeddings.shape[1],
         user_feat_dim  = users_features.shape[1],
         movie_feat_dim = movies_features.shape[1],
-        **AFIN_V2_BEST, **V2_EXTRA,
+        **AFIN_ca_BEST, **ca_EXTRA,
     )
     state = torch.load(CHECKPOINT, map_location=device, weights_only=True)
     model.load_state_dict(state)
