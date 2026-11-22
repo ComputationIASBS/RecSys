@@ -17,7 +17,7 @@ i.e.:
                f"{output_dir}/users_encoder_state_{ED}.pt")   # users block
     torch.save(model.encoder.state_dict(),
                f"{output_dir}/movies_encoder_state_{ED}.pt")  # movies block
-rerun for ED=128 (matching embedding_dim below) so the two checkpoint files
+rerun for ED (matching embedding_dim below) so the two checkpoint files
 referenced here actually exist.
 """
 
@@ -64,7 +64,7 @@ afin, users_encoder, movies_encoder, history, test_rmse, test_mae = train(
     encoder_lr_mult        = 0.1,
     weight_decay            = 1e-1,
     epochs                  = 200,
-    batch_size              = 4096,   # 100k has far fewer rows than 1M
+    batch_size              = 4096,   
     patience                = 20,
 )
 
