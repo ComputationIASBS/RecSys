@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-AFIN-v2: Cross-Attention Factorization-style Interaction Network.
+AFIN: Cross-Attention Factorization-style Interaction Network.
 
 Extends AFIN (branch-level gating) with genuine cross-branch attention.
 
@@ -11,7 +11,7 @@ never interact with each other. Branch 1 (collaborative) and Branch 2
 (feature affinity) are computed completely independently, then just
 summed with a scalar weight each.
 
-AFIN-v2 replaces that independent gating with a standard multi-head
+AFINca replaces that independent gating with a standard multi-head
 self-attention block over the four branch tokens (optionally plus a
 fifth "global context" token). This means:
 
@@ -26,7 +26,7 @@ fifth "global context" token). This means:
     borrowing its signal?").
   - After cross-attention, branches are pooled (mean, or a learned
     gate identical to AFIN's) into a single vector for the final MLP,
-    so AFIN-v2 is a drop-in upgrade of AFIN's forward interface.
+    so AFINca is a drop-in upgrade of AFIN's forward interface.
 
 Branches (unchanged from FIN / AFIN):
   1. Collaborative signal:  user_emb  x movie_emb
