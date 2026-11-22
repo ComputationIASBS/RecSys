@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-AFIN + fine-tuned autoencoder embeddings (Option 3: pretrain, then unfreeze).
+AFIN + fine-tuned autoencoder embeddings.
 
 WHY THIS SCRIPT EXISTS
 -----------------------
@@ -19,38 +19,6 @@ AFIN's rating loss fine-tune it (with a lower learning rate than AFIN's own
 parameters, since the encoder starts from a good pretrained point and rating-
 loss gradients are noisier / sparser per sample than the full matrix
 reconstruction signal used in Stage 1).
-
-This gives you a directly-comparable new row for your ablation table:
-"AFIN, frozen embeddings" (existing 0.8571 result) vs.
-"AFIN, fine-tuned embeddings" (this script).
-
-PREREQUISITE -- ONE-TIME CHANGE TO STAGE 1 SCRIPTS
-----------------------------------------------------
-Your current AE training scripts only save the *extracted embeddings*, not
-the encoder's weights, so there is nothing to resume fine-tuning from yet.
-Add these two lines to each script, right after the existing
-`torch.save(..._embeddings, ...)` call, then rerun them once:
-
-  train_user_attention_autoencoder.py:
-      torch.save(model.encoder.state_dict(),
-                 f'1mdo5best/attae/users_encoder_state_{ED}.pt')
-
-  train_movie_attention_autoencoder.py:
-      torch.save(model.encoder.state_dict(),
-                 f'1mdo5best/attae/movies_encoder_state_{ED}.pt')
-
-Until those checkpoints exist, this script will raise a clear FileNotFoundError
-telling you which one is missing.
-
-NOTE ON WHAT "ENCODER" MEANS HERE
------------------------------------
-`AttentionAutoEncoder.encoder` (see attention_auto_encoder.py) is the plain
-Dropout -> Linear -> LeakyReLU -> Linear -> LeakyReLU stack. It does NOT
-include the cross-entity attention smoothing (fc1_attention / fc2_attention /
-sim_matrix) that happens inside `forward()` -- the embeddings you've been
-using all along (and the ones this script fine-tunes) are the raw encoder
-output, consistent with how Stage 1 extracts them
-(`model.encoder(train_rating_matrix.T)` / `model.encoder(train_rating_matrix)`).
 """
 
 import sys
