@@ -36,8 +36,8 @@ import torch.nn as nn
 from torch.utils.data import Dataset, DataLoader
 from sklearn.metrics import root_mean_squared_error, mean_absolute_error
 
-from rating_predictor_afinv2 import (
-    AFIN_V2,
+from rating_predictor_afinca import (
+    AFINca,
     ResidualBlock,  
     Tee,
 )
@@ -145,7 +145,7 @@ def train(
     train_matrix_dev = train_rating_matrix.to(torch.float32).to(device)
     trainval_matrix_dev = (train_rating_matrix + val_rating_matrix).to(torch.float32).to(device)
 
-    afin = AFIN_V2(
+    afin = AFINca(
         user_emb_dim      = embedding_dim,
         movie_emb_dim     = embedding_dim,
         user_feat_dim     = users_features.shape[1],
@@ -291,9 +291,9 @@ if __name__ == '__main__':
     from data_ml1m import load_dataset
     from settings import MOVIE_LENS_1M_DATASET_PATH
 
-    os.makedirs('1mdo5best/afinv2_finetune_ae', exist_ok=True)
-    sys.stdout = Tee('1mdo5best/afinv2_finetune_ae/afinv2_finetune_ae_log.txt')
-    print('Logging to afinv2_finetune_ae_log.txt')
+    os.makedirs('1mdo5best/afinca_finetune_ae', exist_ok=True)
+    sys.stdout = Tee('1mdo5best/afinca_finetune_ae/afinca_finetune_ae_log.txt')
+    print('Logging to afinca_finetune_ae_log.txt')
 
     train_df, val_df, test_df, \
     train_rating_matrix, val_rating_matrix, test_rating_matrix, \
@@ -324,18 +324,18 @@ if __name__ == '__main__':
     )
 
     torch.save(afin.state_dict(),
-               '1mdo5best/afinv2_finetune_ae/afinv2_finetuned_best.pt')
+               '1mdo5best/afinca_finetune_ae/afinca_finetuned_best.pt')
     torch.save(users_encoder.state_dict(),
-               '1mdo5best/afinv2_finetune_ae/users_encoder_finetuned_best.pt')
+               '1mdo5best/afinca_finetune_ae/users_encoder_finetuned_best.pt')
     torch.save(movies_encoder.state_dict(),
-               '1mdo5best/afinv2_finetune_ae/movies_encoder_finetuned_best.pt')
+               '1mdo5best/afinca_finetune_ae/movies_encoder_finetuned_best.pt')
 
     print('\n' + '=' * 60)
-    print('FINE-TUNED AFIN-V2 COMPLETE')
+    print('FINE-TUNED AFINca COMPLETE')
     print(f'Test RMSE: {test_rmse:.4f}')
     print(f'Test MAE:  {test_mae:.4f}')
     print('Compare against:')
-    print('  frozen-embedding AFIN-v2: 0.8637 (RMSE)')
+    print('  frozen-embedding AFINca: 0.8637 (RMSE)')
     print('  frozen-embedding AFIN:    0.8571 (RMSE)')
     print('  fine-tuned AFIN:          0.8505 (RMSE)')
     print('=' * 60)
